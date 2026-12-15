@@ -3,7 +3,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.errors import ConflictError, NotFoundError, ValidationFailed
-from app.models import Tag, mistake_tag
+from app.models import Mistake, Tag, mistake_tag
 
 _NAME_LABEL = "标签名称"
 _NAME_MAX_LENGTH = 50
@@ -19,18 +19,36 @@ def _clean_name(name: str) -> str:
 
 
 class TagService:
+    """知识点标签读写：统计引用数、改名与删除；删除时先解除错题关联。"""
+
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def list_with_counts(self) -> list[tuple[Tag, int]]:
-        """一次 LEFT JOIN + GROUP BY，算出每个标签的使用数（含 0）。"""
-        rows = self._session.execute(
-            select(Tag, func.count(mistake_tag.c.mistake_id))
-            .outerjoin(mistake_tag, mistake_tag.c.tag_id == Tag.id)
-            .group_by(Tag.id)
-            .order_by(Tag.name)
-        )
-        return [(tag, count) for tag, count in rows]
+    def list_with_counts(self, subject_id: int | None = None) -> list[tuple[Tag, int]]:
+        """列出标签及其使用次数，按名称排序。
+
+        参数：`subject_id` 为空时统计全库；传学科编号时只返回该学科错题用到的标签，
+        使用次数也只算该学科，供列表页按学科收窄标签选项。
+        返回：`[(标签, 使用次数)]`；传学科但该学科没有错题时返回空列表，不抛异常。
+        """
+        if subject_id is None:
+            stmt = (
+                select(Tag, func.count(mistake_tag.c.mistake_id))
+                .outerjoin(mistake_tag, mistake_tag.c.tag_id == Tag.id)
+                .group_by(Tag.id)
+                .order_by(Tag.name)
+            )
+        else:
+            # 内连接即可：只要该学科实际用到的标签，使用次数也只数该学科的错题
+            stmt = (
+                select(Tag, func.count(Mistake.id))
+                .join(mistake_tag, mistake_tag.c.tag_id == Tag.id)
+                .join(Mistake, Mistake.id == mistake_tag.c.mistake_id)
+                .where(Mistake.subject_id == subject_id)
+                .group_by(Tag.id)
+                .order_by(Tag.name)
+            )
+        return [(tag, count) for tag, count in self._session.execute(stmt)]
 
     def _count(self, tag_id: int) -> int:
         return (
@@ -41,6 +59,7 @@ class TagService:
         )
 
     def rename(self, tag_id: int, name: str) -> tuple[Tag, int]:
+        """改名并返回 (标签, 使用数)；不存在抛 NotFoundError，空名/超长抛 ValidationFailed，重名抛 ConflictError。"""
         tag = self._session.get(Tag, tag_id)
         if tag is None:
             raise NotFoundError("标签不存在")
@@ -60,6 +79,7 @@ class TagService:
         return tag, self._count(tag.id)
 
     def delete(self, tag_id: int) -> None:
+        """删除标签并解除它与错题的关联；不存在抛 NotFoundError，事务失败会回滚后重抛。"""
         tag = self._session.get(Tag, tag_id)
         if tag is None:
             raise NotFoundError("标签不存在")

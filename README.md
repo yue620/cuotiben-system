@@ -1,6 +1,6 @@
 # 错题本系统
 
-拍照上传错题 → OCR 自动识别成文字草稿 → 核对补充（学科、答案、错因、知识点标签）→ 保存，之后随时翻看。
+拍照上传错题 → OCR 自动识别成文字草稿 → 核对补充（学科、难度、答案、错因、知识点标签）→ 保存，之后随时翻看；统计页可看掌握情况与日/周/月趋势，勾选错题可生成可打印的 Word 试卷。
 广东财经大学《软件项目管理》课程项目。个人单机使用，没有账号体系。
 
 ## 运行
@@ -70,13 +70,13 @@ git checkout -- .specify                                              # 还原�
 
 **不需要新规格的情况**：修复已有功能的 bug（但必须先写一个能复现它的失败测试）；文档笔误；纯样式微调。
 
-**当前在做什么**：看 [docs/PROGRESS.md](docs/PROGRESS.md)，或运行 `tools/progress.sh`。迭代 2（筛选搜索、掌握程度五级、编辑与清理、容量提醒、学科与标签管理）代码已完成并通过全部自动化测试（后端 156 + 前端 126），待按 `specs/001-filter-mastery-manage/quickstart.md` 手动验收后合并打 `v0.2` 标签。
+**当前在做什么**：看 [docs/PROGRESS.md](docs/PROGRESS.md)，或运行 `tools/progress.sh`。迭代 2（筛选搜索、掌握程度五级、编辑与清理、容量提醒、学科与标签管理）代码已完成、已合并 `main`；迭代 3（F10 统计信息、F11 批量清理）与迭代 4（统计趋势、手工组卷导出、难度属性、公共接口注释）代码已完成并通过全部自动化测试（后端 195 + 前端 169），统计页与趋势图已用桌面和 390px 真实视口验收，5 题试卷已导出 docx 检查。当前工作区未推送 GitHub。
 
 ## 开发与测试
 
 ```bash
-cd backend  && uv run ruff check . && uv run ruff format --check . && uv run pytest
-cd frontend && npm run typecheck && npm test
+cd backend  && uv run ruff check . && uv run ruff format --check . && uv run pytest && uv run python scripts/check_docstrings.py
+cd frontend && npm run typecheck && npm test && node scripts/check-jsdoc.mjs
 ```
 
 开发遵循 TDD（先写失败的测试再写实现），规范见 [docs/development-conventions.md](docs/development-conventions.md)。这些检查也由 CI 在每次推送和合并请求时自动运行，CI 红了不要合并。

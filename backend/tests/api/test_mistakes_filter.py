@@ -303,6 +303,32 @@ def test_filter_by_unknown_subject_or_tag_returns_200_empty_list(client, math_id
         assert body["data"]["total"] == 0
 
 
+# T010 补充：难度筛选与组合筛选
+def test_filter_by_difficulty_and_combined_with_subject_and_mastery(client, math_id) -> None:
+    chinese = _subject_id(client, "语文")
+    _add(client, math_id, "易题", difficulty="easy")
+    hard = _add(client, math_id, "难题", difficulty="hard")
+    _add(client, chinese, "语文难题", difficulty="hard")
+    default = _add(client, math_id, "没写难度")
+
+    assert _contents(client, difficulty="easy") == ["易题"]
+    assert _contents(client, difficulty="hard") == ["语文难题", "难题"]
+    # 缺省难度必须是 medium
+    detail = client.get(f"/api/mistakes/{default}").json()["data"]
+    assert detail["difficulty"] == "medium"
+
+    _set_level(client, hard, 5)
+    assert _contents(client, subject_id=math_id, difficulty="hard", mastery_min=4) == ["难题"]
+    assert _contents(client, subject_id=math_id, difficulty="hard", mastery_max=3) == []
+
+
+def test_filter_rejects_unknown_difficulty(client) -> None:
+    resp = client.get("/api/mistakes", params={"difficulty": "very-hard"})
+
+    assert resp.status_code == 422
+    assert resp.json()["message"] == "难度格式不正确"
+
+
 # T010：非法参数 422，提示为中文
 @pytest.mark.parametrize(
     ("params", "message"),

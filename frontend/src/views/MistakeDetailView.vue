@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { errorMessage } from '../api/client'
 import { deleteMistake, getMistake, setMastery } from '../api/mistakes'
-import { formatDateTime } from '../format'
+import { formatDateTime, difficultyLabel } from '../format'
 import { subjectColor } from '../subject-color'
 import MasteryControl from '../components/MasteryControl.vue'
 import type { Mistake } from '../api/types'
@@ -68,6 +68,7 @@ async function onDelete() {
 </script>
 
 <template>
+  <div>
   <p v-if="loading" role="status" class="status" data-testid="loading">
     <span class="dots" aria-hidden="true"></span>加载中…
   </p>
@@ -104,6 +105,7 @@ async function onDelete() {
 
     <p class="meta">
       <span class="chip subject">{{ mistake.subject.name }}</span>
+      <span class="chip difficulty" data-testid="difficulty">难度：{{ difficultyLabel(mistake.difficulty) }}</span>
       <span v-for="tag in mistake.tags" :key="tag" class="chip tag"># {{ tag }}</span>
     </p>
 
@@ -155,4 +157,5 @@ async function onDelete() {
     </section>
     <p v-if="stepError" role="alert" class="error" data-testid="step-error">{{ stepError }}</p>
   </article>
+  </div>
 </template>

@@ -25,18 +25,22 @@ def load_rapidocr(model_tier: str) -> RecognizeFn:
     )
 
     def recognize(image_bytes: bytes) -> Sequence[str]:
+        """调用 RapidOCR 并只返回识别出的文本行；无文本时返回空序列。"""
         return engine(image_bytes).txts or ()
 
     return recognize
 
 
 class RapidOcrEngine:
+    """RapidOCR 适配器；首次识别才加载模型，失败统一转成 failed 结果。"""
+
     def __init__(self, model_tier: str = "small", loader: Loader = load_rapidocr) -> None:
         self.model_tier = model_tier
         self._loader = loader
         self._recognize_lines: RecognizeFn | None = None
 
     def recognize(self, image_bytes: bytes) -> OcrResult:
+        """识别图片：过滤空白行，空结果返回 empty，异常返回 failed，不向外抛。"""
         # OcrEngine 的契约：任何失败都转成 status="failed"，绝不向外抛异常
         try:
             lines = [line for line in self._ensure_loaded()(image_bytes) if line.strip()]

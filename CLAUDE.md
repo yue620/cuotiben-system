@@ -20,11 +20,13 @@
 ## 当前状态
 
 - 迭代 1（F1–F4：拍照上传 + OCR、编辑保存、列表、详情）**已完成并在真实浏览器（手机尺寸）里端到端验证过**。
-- 后端 159 个快速测试 + 2 个真实 OCR 集成测试；前端 131 个测试；类型检查和构建通过。演示数据可用 `cd backend && uv run python scripts/seed_demo.py` 注入（110 道题 + 标签 + 图片，可重复运行）。界面设计说明见 `docs/ui-design.md`。
-- **迭代 2（筛选搜索、掌握程度五级、编辑与清理、容量提醒、学科与标签管理）后端 + 前端代码已完成并通过全部自动化测试，待真实浏览器手动验收**（tasks.md 的 T051/T052）。掌握程度五级含掌握时间（达四级记录、降级清空）；清理需达四级（否则 409）；容量软提醒（>100 题）；录入/编辑表单可内联新增学科。
-- 数据库已版本化：基线 `0001` + 迁移 `0002`（`mistake.mastered` → `mastery_level`/`mastered_at`，旧数据 true→4/false→1 自动映射，版本比代码新时拒绝启动）。
-- 待收尾（项目负责人）：按 `quickstart.md` 手动验收 → 合并 `feat/iteration-2` 到 `main` → 打 `v0.2` 标签（T055）。
-- 未做（迭代 3）：交互打磨；导出（F8）视余力。
+- 迭代 2（筛选搜索、掌握程度五级、编辑与清理、容量提醒、学科与标签管理）代码完成、自动化测试全绿，**已合并 `main`（PR #1）**；`T051/T052` 手动验收与 `v0.2` 标签仍待项目负责人收尾。
+- **迭代 3（F10 统计信息、F11 批量清理）代码已完成、自动化测试全绿**：`GET /api/stats` 返回全库总数、五级分布、已掌握（≥4 级）/待攻克与各学科分布（可按学科下钻）；列表页有全库概览条；`POST /api/mistakes/batch-delete` 只删四级及以上，低于四级的保留并回报原因；前端提供独立"统计"页与批量勾选清理。**该迭代无表结构变更、无迁移**。待按 `specs/002-stats-batch-delete/quickstart.md` 手动验收（T101）、提交并打 `v0.3`。
+- **迭代 4 已实现**：`GET /api/stats/trend?period=day|week|month` 按日聚合后补零，统计页用原生 SVG 画"错题总量/新增错题"两张曲线；手工组卷（`POST/GET /api/papers`、`GET /api/papers/{id}/export`）保存题目快照并导出 docx；`Mistake.difficulty`（easy/medium/hard，默认 medium，迁移 `0003`）；`paper`/`paper_item` 表（迁移 `0004`）。"标签"文案已改为"知识点标签"。规格见 `specs/003-trends-papers-difficulty/`。
+- 后端 195 个快速测试 + 2 个真实 OCR 集成测试；前端 169 个测试；类型检查和构建通过。演示数据可用 `cd backend && uv run python scripts/seed_demo.py` 注入（110 道题、跨度 120 天、带难度分布）。后端 `scripts/check_docstrings.py` 与前端 `scripts/check-jsdoc.mjs` 用于验收公共接口注释覆盖率（当前均为 100%）。
+- 待收尾（项目负责人）：迭代 4 提交（不推 GitHub，用户要求）；迭代 3 T101 浏览器验收与 `v0.3`；迭代 2 的 T051/T052 → `v0.2`。
+- 已修复界面问题：统计页学科行继承了全局按钮白字导致名称/掌握率不可读（重置 `.subject-row` 颜色与字体）；切换导航偶发空白（多根视图包单根容器 + `Transition` 显式 duration）。分析与验证见 `docs/ui-issues.md`。
+- 未做（后续）：交互打磨；PRD 中的"按筛选条件导出复习清单"（F8）仍未实现，迭代 4 的手工组卷导出是另一条路径。
 - OCR 选型用的是合成数据，**没有真实手写照片**，需要组员提供真实错题照片后用 `tools/ocr-bench` 复测，见 `docs/ocr-engine-selection.md` §5–6。
 
 ## 技术栈与整体架构
@@ -54,6 +56,7 @@ uv run pytest -m "not integration"           # 快速测试（默认）
 uv run pytest tests/path.py::test_name -q    # 单个测试
 uv run pytest -m integration                 # 需要真实 RapidOCR 的测试
 uv run ruff check . && uv run ruff format --check .
+uv run python scripts/check_docstrings.py    # 公共类/函数注释覆盖率
 OCR_ENGINE=fake uv run uvicorn app.main:create_app --factory --reload   # 开发，用假 OCR
 ```
 
@@ -68,6 +71,7 @@ npm install
 npm test                 # Vitest 单元/组件测试
 npm run typecheck        # vue-tsc 类型检查
 npm run build            # 类型检查 + 构建到 dist/
+node scripts/check-jsdoc.mjs   # 导出函数 JSDoc 覆盖率
 npm run dev              # 开发服务器，把 /api 代理到 127.0.0.1:8000
 ```
 

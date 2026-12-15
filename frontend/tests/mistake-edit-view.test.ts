@@ -15,6 +15,7 @@ const MISTAKE = {
   image_id: 'abc',
   image_url: '/api/images/abc',
   mastery_level: 2,
+  difficulty: 'medium',
   mastered_at: null,
   created_at: '2026-10-03T08:30:00Z',
   updated_at: '2026-10-03T08:30:00Z',
@@ -91,6 +92,7 @@ describe('MistakeEditView', () => {
       error_reason: '忘了检查端点',
       tags: ['函数', '导数'],
       image_id: 'abc',
+      difficulty: 'medium',
     })
     expect(router.currentRoute.value.fullPath).toBe('/mistakes/7')
     // 详情接口未被重新拉取，更新内容以 PATCH 响应为准

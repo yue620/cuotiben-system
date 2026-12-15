@@ -105,6 +105,7 @@ async function removeTag(tag: Tag) {
 </script>
 
 <template>
+  <div>
   <header class="page-head">
     <h2>分类管理</h2>
   </header>
@@ -197,4 +198,5 @@ async function removeTag(tag: Tag) {
       </ul>
     </section>
   </template>
+  </div>
 </template>

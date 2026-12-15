@@ -87,11 +87,14 @@ def test_old_db_is_registered_and_data_survives(tmp_path, clock) -> None:
             rows = conn.execute(
                 sa.text("SELECT content, mastery_level, mastered_at FROM mistake ORDER BY id")
             ).all()
+            difficulties = conn.execute(sa.text("SELECT difficulty FROM mistake ORDER BY id")).all()
         engine.dispose()
         assert rows == [
             ("旧题已掌握", 4, None),
             ("旧题未掌握", 1, None),
         ]
+        # 迁移 0003 给存量数据补默认难度
+        assert difficulties == [("medium",), ("medium",)]
         # 应用层面正常工作：列表接口返回迁移后的结构
         resp = client.get("/api/mistakes")
         assert resp.status_code == 200

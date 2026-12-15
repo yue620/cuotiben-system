@@ -19,9 +19,11 @@ class UploadService:
 
     @property
     def max_bytes(self) -> int:
+        """上传大小上限，按 MB 配置换算成字节。"""
         return self._max_upload_mb * 1024 * 1024
 
     def handle(self, content: bytes) -> tuple[str, OcrResult]:
+        """校验大小、保存图片并同步识别文字；超限抛 PayloadTooLargeError，OCR 失败降级为 failed。"""
         if len(content) > self.max_bytes:
             raise PayloadTooLargeError(f"图片不能超过 {self._max_upload_mb} MB")
         image_id = self._images.save(content)

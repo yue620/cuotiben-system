@@ -15,6 +15,7 @@ const MISTAKE = {
   image_id: 'abc',
   image_url: '/api/images/abc',
   mastery_level: 2,
+  difficulty: 'medium',
   mastered_at: null,
   created_at: '2026-10-03T08:30:00Z',
   updated_at: '2026-10-03T08:30:00Z',

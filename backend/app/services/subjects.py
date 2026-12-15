@@ -12,16 +12,20 @@ DEFAULT_SUBJECTS = ["语文", "数学", "英语", "物理", "化学", "生物", 
 
 
 class SubjectService:
+    """学科读写：默认学科初始化、增删改查，并在删除前检查是否仍被错题引用。"""
+
     def __init__(self, session: Session) -> None:
         self._session = session
 
     def seed_defaults(self) -> None:
+        """库中一个学科都没有时写入九个默认学科；已有数据则原样返回，不覆盖用户改名。"""
         if self._session.scalar(select(Subject.id).limit(1)) is not None:
             return
         self._session.add_all(Subject(name=name) for name in DEFAULT_SUBJECTS)
         self._session.commit()
 
     def create(self, name: str) -> Subject:
+        """新建学科并返回实体；名称重复时回滚并抛 ConflictError。"""
         subject = Subject(name=name)
         self._session.add(subject)
         try:
@@ -32,6 +36,7 @@ class SubjectService:
         return subject
 
     def list_all(self) -> list[Subject]:
+        """按创建顺序返回全部学科；不计算错题数，管理页可用 list_with_counts。"""
         return list(self._session.scalars(select(Subject).order_by(Subject.id)))
 
     def list_with_counts(self) -> list[tuple[Subject, int]]:
@@ -45,6 +50,7 @@ class SubjectService:
         return [(subject, count) for subject, count in rows]
 
     def rename(self, subject_id: int, name: str) -> tuple[Subject, int]:
+        """改名并返回 (学科, 该学科错题数)；不存在抛 NotFoundError，空名/超长抛 ValidationFailed，重名抛 ConflictError。"""
         subject = self._session.get(Subject, subject_id)
         if subject is None:
             raise NotFoundError("学科不存在")
@@ -74,6 +80,7 @@ class SubjectService:
         return subject, count
 
     def delete(self, subject_id: int) -> None:
+        """删除空学科；不存在抛 NotFoundError，仍有错题时抛 ConflictError 并带上数量。"""
         subject = self._session.get(Subject, subject_id)
         if subject is None:
             raise NotFoundError("学科不存在")

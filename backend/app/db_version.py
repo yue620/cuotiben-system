@@ -3,6 +3,8 @@
 版本链：
 - `0001` = 迭代 1 的表结构（基线；旧库无版本记录时自动登记，不改数据）
 - `0002` = `mistake.mastered`(BOOL) → `mastery_level`(INTEGER) + 新增 `mastered_at`（见 research D11）
+- `0003` = 新增 `mistake.difficulty`（easy/medium/hard，默认 medium）
+- `0004` = 新增手工组卷的 `paper` / `paper_item` 表
 
 启动时（`ensure_latest`）：
 - 库没有版本记录 → 按结构判断：有 `mastered` 列的是旧库，登记 `0001` 后自动升级；
@@ -25,7 +27,7 @@ from sqlalchemy import Connection, Engine
 from app.db import Base
 
 BASELINE = "0001"
-LATEST = "0002"
+LATEST = "0004"
 
 Execute = Callable[[str], None]
 
@@ -66,9 +68,54 @@ def _upgrade_0002(execute: Execute) -> None:
     execute("ALTER TABLE mistake_migrated RENAME TO mistake")
 
 
+def _upgrade_0003(execute: Execute) -> None:
+    """0002 → 0003：给错题补 `difficulty` 列。
+
+    存量数据没有难度，统一填 `medium`（界面显示“中”），不改变其他字段。
+    """
+    execute("ALTER TABLE mistake ADD COLUMN difficulty VARCHAR(10) NOT NULL DEFAULT 'medium'")
+
+
+def _upgrade_0004(execute: Execute) -> None:
+    """0003 → 0004：建手工组卷的两张表。
+
+    试卷题目保存生成时的题干/答案/图片编号快照，原错题之后被清理也能重新导出。
+    `CREATE TABLE IF NOT EXISTS` 允许 create_all 已建表的新库安全通过。
+    """
+    execute(
+        """
+        CREATE TABLE IF NOT EXISTS paper (
+            id INTEGER PRIMARY KEY,
+            title VARCHAR(100) NOT NULL,
+            class_name VARCHAR(50) NOT NULL DEFAULT '',
+            exam_date DATE NOT NULL,
+            created_at DATETIME NOT NULL
+        )
+        """
+    )
+    execute(
+        """
+        CREATE TABLE IF NOT EXISTS paper_item (
+            id INTEGER PRIMARY KEY,
+            paper_id INTEGER NOT NULL REFERENCES paper(id) ON DELETE CASCADE,
+            position INTEGER NOT NULL,
+            content TEXT NOT NULL,
+            answer TEXT,
+            image_id VARCHAR(32),
+            subject_name VARCHAR(50) NOT NULL,
+            UNIQUE (paper_id, position)
+        )
+        """
+    )
+
+
 # 键 = 目标版本号，值 = 从上一版本升级的函数
-MIGRATIONS: dict[str, Callable[[Execute], None]] = {"0002": _upgrade_0002}
-NEXT: dict[str, str] = {"0001": "0002"}
+MIGRATIONS: dict[str, Callable[[Execute], None]] = {
+    "0002": _upgrade_0002,
+    "0003": _upgrade_0003,
+    "0004": _upgrade_0004,
+}
+NEXT: dict[str, str] = {"0001": "0002", "0002": "0003", "0003": "0004"}
 
 
 def _stamp(conn: Connection, version: str) -> None:
@@ -117,8 +164,15 @@ def ensure_latest(engine: Engine) -> None:
                 _stamp(conn, BASELINE)  # 旧库（迭代 1 结构）登记基线
                 current = BASELINE
             elif _has_column(conn, "mistake", "mastery_level"):
-                _stamp(conn, LATEST)  # 新库：结构与代码一致，直接登记为最新
-                return
+                # 已过 0002 但没有 difficulty 的库登记为 0002，让它继续升级
+                if not _has_column(conn, "mistake", "difficulty"):
+                    version = "0002"
+                elif not sa.inspect(conn).has_table("paper"):
+                    version = "0003"
+                else:
+                    version = LATEST
+                _stamp(conn, version)
+                current = version
             else:
                 raise RuntimeError("数据库缺少 mistake 表，无法确定版本基线")
         known = {BASELINE, *MIGRATIONS.keys()}

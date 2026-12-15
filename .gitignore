@@ -26,3 +26,10 @@ dist/
 tools/ocr-bench/images/
 tools/ocr-bench/pages/
 tools/ocr-bench/results/
+
+# 课程作业与本地草稿（不纳入仓库）
+workspace/
+*.docx
+~$*
+push.log
+start.txt

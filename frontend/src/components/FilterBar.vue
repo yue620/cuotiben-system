@@ -7,6 +7,8 @@ const props = defineProps<{
   subjects: Subject[]
   tags: Tag[]
   modelValue: FilterState
+  /** 当前全部筛选条件命中的题数；为空时不显示，避免加载前给出错误数字 */
+  resultTotal?: number
 }>()
 
 const emit = defineEmits<{ (e: 'update:modelValue', value: FilterState): void }>()
@@ -46,6 +48,16 @@ function onMastery(bound: 'mastery_min' | 'mastery_max', event: Event) {
   change(value === '' ? { [bound]: undefined } : { [bound]: Number(value) })
 }
 
+/** 难度下拉：空值表示不限，其余只接受三个固定枚举。 */
+function onDifficulty(event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  change(
+    value === ''
+      ? { difficulty: undefined }
+      : { difficulty: value as 'easy' | 'medium' | 'hard' },
+  )
+}
+
 function submitKeyword() {
   const q = keyword.value.trim()
   change({ q: q === '' ? undefined : q })
@@ -55,6 +67,11 @@ function clearAll() {
   keyword.value = ''
   emit('update:modelValue', { tags: [] })
 }
+
+/** 标签区为空时的提示：选了学科就说明是该学科还没有标签，避免误解成全局没有。 */
+const emptyTagHint = computed(() =>
+  props.modelValue.subject_id != null ? '当前学科还没有知识点标签' : '还没有知识点标签',
+)
 </script>
 
 <template>
@@ -80,7 +97,7 @@ function clearAll() {
       </label>
 
       <div class="filter-field">
-        标签 <small>多选，取交集</small>
+        知识点标签 <small>多选，取交集</small>
         <div class="filter-tags">
           <button
             v-for="tag in tags"
@@ -94,9 +111,23 @@ function clearAll() {
           >
             # {{ tag.name }}
           </button>
-          <p v-if="tags.length === 0" class="filter-hint">还没有标签</p>
+          <p v-if="tags.length === 0" class="filter-hint">{{ emptyTagHint }}</p>
         </div>
       </div>
+
+      <label class="filter-field">
+        难度
+        <select
+          data-testid="filter-difficulty"
+          :value="modelValue.difficulty ?? ''"
+          @change="onDifficulty"
+        >
+          <option value="">全部难度</option>
+          <option value="easy">易</option>
+          <option value="medium">中</option>
+          <option value="hard">难</option>
+        </select>
+      </label>
 
       <div class="filter-field filter-range">
         掌握程度
@@ -134,9 +165,20 @@ function clearAll() {
         <button type="submit" data-testid="filter-search">搜索</button>
       </form>
 
-      <button v-if="anyActive" type="button" class="filter-clear" data-testid="filter-clear" @click="clearAll">
-        清除全部
-      </button>
+      <div class="filter-foot">
+        <p v-if="resultTotal != null" class="filter-count" data-testid="filter-count">
+          共 {{ resultTotal }} 道符合当前条件
+        </p>
+        <button
+          v-if="anyActive"
+          type="button"
+          class="filter-clear"
+          data-testid="filter-clear"
+          @click="clearAll"
+        >
+          清除全部
+        </button>
+      </div>
     </div>
   </section>
 </template>

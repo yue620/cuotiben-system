@@ -1,14 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  batchDeleteMistakes,
   createMistake,
+  createPaper,
   createSubject,
   deleteMistake,
   deleteSubject,
   deleteTag,
   getMistake,
+  getStats,
+  getTrend,
   listMistakes,
+  listPapers,
   listSubjects,
   listTags,
+  paperExportUrl,
   setMastery,
   updateMistake,
   updateSubject,
@@ -125,6 +131,14 @@ describe('listTags', () => {
 
     expect(fetchMock.mock.calls[0][0]).toBe('/api/tags')
   })
+
+  it('asks for the tags of one subject when a subject id is given', async () => {
+    const fetchMock = stubFetch({ items: [{ id: 1, name: '函数', mistake_count: 2 }] })
+
+    expect(await listTags(2)).toEqual([{ id: 1, name: '函数', mistake_count: 2 }])
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/tags?subject_id=2')
+  })
 })
 
 describe('setMastery', () => {
@@ -228,6 +242,41 @@ describe('tag management', () => {
   })
 })
 
+describe('getStats', () => {
+  it('loads the full-library statistics from /api/stats', async () => {
+    const stats = {
+      total: 12,
+      mastered_count: 7,
+      unmastered_count: 5,
+      levels: [{ level: 1, count: 3 }],
+      subjects: [{ subject_id: 2, name: '数学', total: 6, mastered_count: 4, levels: [] }],
+    }
+    const fetchMock = stubFetch(stats)
+
+    expect(await getStats()).toEqual(stats)
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/stats')
+  })
+})
+
+describe('batchDeleteMistakes', () => {
+  it('posts the ids to /api/mistakes/batch-delete', async () => {
+    const result = {
+      deleted_ids: [1, 2],
+      skipped: [{ id: 3, mastery_level: 2, reason: '未达到四级' }],
+    }
+    const fetchMock = stubFetch(result)
+
+    expect(await batchDeleteMistakes([1, 2, 3])).toEqual(result)
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/mistakes/batch-delete')
+    expect(init.method).toBe('POST')
+    expect(init.headers).toEqual({ 'Content-Type': 'application/json' })
+    expect(JSON.parse(init.body)).toEqual({ ids: [1, 2, 3] })
+  })
+})
+
 describe('getMistake', () => {
   it('requests /api/mistakes/{id}', async () => {
     const fetchMock = stubFetch({ id: 7 })
@@ -247,3 +296,47 @@ describe('listSubjects', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/subjects')
   })
 })
+
+describe('getTrend', () => {
+  it('passes period and optional subject/range as query parameters', async () => {
+    const trend = { period: 'week', start: '2026-09-14', end: '2026-10-05', points: [] }
+    const fetchMock = stubFetch(trend)
+
+    expect(await getTrend({ period: 'week', subject_id: 2, start: '2026-09-14', end: '2026-10-05' })).toEqual(trend)
+
+    const url = urlOf(fetchMock)
+    expect(url.pathname).toBe('/api/stats/trend')
+    expect(url.searchParams.get('period')).toBe('week')
+    expect(url.searchParams.get('subject_id')).toBe('2')
+    expect(url.searchParams.get('start')).toBe('2026-09-14')
+  })
+})
+
+describe('papers api', () => {
+  it('creates a paper and returns its metadata', async () => {
+    const paper = { id: 8, title: '卷', class_name: '', exam_date: '2026-12-09', created_at: '2026-12-09T10:00:00Z', question_count: 5 }
+    const fetchMock = stubFetch(paper, 201)
+
+    expect(await createPaper({ title: '卷', class_name: '', exam_date: '2026-12-09', mistake_ids: [3, 1] })).toEqual(paper)
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/papers')
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body)).toEqual({
+      title: '卷',
+      class_name: '',
+      exam_date: '2026-12-09',
+      mistake_ids: [3, 1],
+    })
+  })
+
+  it('unwraps the history items and builds the export url', async () => {
+    const fetchMock = stubFetch({ items: [PAPER] })
+
+    expect(await listPapers()).toEqual([PAPER])
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/papers')
+    expect(paperExportUrl(8)).toBe('/api/papers/8/export')
+  })
+})
+
+const PAPER = { id: 8, title: '卷', class_name: '', exam_date: '2026-12-09', created_at: '2026-12-09T10:00:00Z', question_count: 5 }

@@ -56,6 +56,43 @@ def test_list_tags_when_empty_returns_empty_list(client) -> None:
     assert _tag_list(client) == []
 
 
+def _subject_id(client, name: str) -> int:
+    items = client.get("/api/subjects").json()["data"]["items"]
+    return next(s["id"] for s in items if s["name"] == name)
+
+
+# 按学科收窄：只返回该学科用到的标签，次数只算该学科
+def test_list_tags_filtered_by_subject_returns_only_that_subject_tags(client, math_id) -> None:
+    english_id = _subject_id(client, "英语")
+    _add(client, math_id, "数学题", tags=["函数", "几何"])
+    _add(client, english_id, "英语题", tags=["函数", "时态"])
+    _add(client, english_id, "英语题二", tags=["时态"])
+
+    math_tags = client.get(f"/api/tags?subject_id={math_id}").json()["data"]["items"]
+    english_tags = client.get(f"/api/tags?subject_id={english_id}").json()["data"]["items"]
+
+    # 按名称排序：几(U+51E0) < 函(U+51FD)；函(U+51FD) < 时(U+65F6)
+    assert [(t["name"], t["mistake_count"]) for t in math_tags] == [("几何", 1), ("函数", 1)]
+    assert [(t["name"], t["mistake_count"]) for t in english_tags] == [("函数", 1), ("时态", 2)]
+    # 不带学科时仍是全库口径，两个学科的引用合并计数
+    assert [(t["name"], t["mistake_count"]) for t in _tag_list(client)] == [
+        ("几何", 1),
+        ("函数", 2),
+        ("时态", 2),
+    ]
+
+
+def test_list_tags_filtered_by_subject_without_mistakes_returns_empty(client, math_id) -> None:
+    """学科存在但还没录题时返回空列表，而不是报错。"""
+    _add(client, math_id, "数学题", tags=["函数"])
+    english_id = _subject_id(client, "英语")
+
+    resp = client.get(f"/api/tags?subject_id={english_id}")
+
+    assert resp.status_code == 200
+    assert resp.json()["data"]["items"] == []
+
+
 # T036：重命名成功，带该标签的错题都显示新名
 def test_rename_tag_updates_linked_mistakes(client, math_id) -> None:
     _add(client, math_id, "题一", tags=["函数"])

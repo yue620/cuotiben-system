@@ -158,3 +158,27 @@ def test_edit_keeps_mastery_and_created_at_but_updates_updated_at(client, clock,
     assert data["mastered_at"] == before["mastered_at"] == "2026-10-03T09:30:00Z"
     assert data["created_at"] == before["created_at"] == "2026-10-03T08:30:00Z"
     assert data["updated_at"] == "2026-10-05T09:30:00Z"
+
+
+def test_edit_mistake_updates_difficulty(client, math_id) -> None:
+    mistake_id = _add(client, math_id, "原题")
+
+    resp = client.patch(
+        f"/api/mistakes/{mistake_id}",
+        json={"content": "原题", "subject_id": math_id, "difficulty": "hard"},
+    )
+
+    assert resp.status_code == 200
+    assert resp.json()["data"]["difficulty"] == "hard"
+
+
+def test_edit_mistake_rejects_unknown_difficulty(client, math_id) -> None:
+    mistake_id = _add(client, math_id, "原题")
+
+    resp = client.patch(
+        f"/api/mistakes/{mistake_id}",
+        json={"content": "原题", "subject_id": math_id, "difficulty": "very-hard"},
+    )
+
+    assert resp.status_code == 422
+    assert resp.json()["message"] == "难度格式不正确"

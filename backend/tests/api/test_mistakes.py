@@ -22,6 +22,7 @@ def test_create_mistake_returns_201_with_full_object(client, math_id) -> None:
         "image_id": None,
         "image_url": None,
         "mastery_level": 1,
+        "difficulty": "medium",
         "mastered_at": None,
         "created_at": "2026-10-03T08:30:00Z",
         "updated_at": "2026-10-03T08:30:00Z",

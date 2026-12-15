@@ -166,6 +166,7 @@ describe('UploadView', () => {
       error_reason: '粗心',
       tags: ['函数', '单调性', '最值'],
       image_id: 'abc',
+      difficulty: 'medium',
     })
     expect(router.currentRoute.value.fullPath).toBe('/mistakes/42')
   })

@@ -8,4 +8,5 @@ class FakeOcrEngine:
         self._result = result or OcrResult(status="ok", text="识别出的题目")
 
     def recognize(self, image_bytes: bytes) -> OcrResult:
+        """忽略图片内容，原样返回构造时设定的结果，便于测试固定输出。"""
         return self._result

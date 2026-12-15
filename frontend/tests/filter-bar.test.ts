@@ -105,6 +105,36 @@ describe('FilterBar', () => {
     expect(mountBar({ tags: ['几何'] }).find('[data-testid="filter-clear"]').exists()).toBe(true)
   })
 
+  it('shows how many mistakes match the whole filter set', () => {
+    const wrapper = mount(FilterBar, {
+      props: {
+        subjects: SUBJECTS,
+        tags: TAGS,
+        modelValue: { tags: [], difficulty: 'hard' },
+        resultTotal: 7,
+      },
+    })
+
+    expect(wrapper.find('[data-testid="filter-count"]').text()).toBe('共 7 道符合当前条件')
+  })
+
+  it('hides the count until the list has reported a total', () => {
+    expect(mountBar().find('[data-testid="filter-count"]').exists()).toBe(false)
+    expect(mountBar({ tags: [] }).find('[data-testid="filter-count"]').exists()).toBe(false)
+  })
+
+  it('says the chosen subject has no tags when its tag list is empty', () => {
+    const wrapper = mount(FilterBar, {
+      props: {
+        subjects: SUBJECTS,
+        tags: [],
+        modelValue: { tags: [], subject_id: 2 },
+      },
+    })
+
+    expect(wrapper.find('.filter-hint').text()).toBe('当前学科还没有知识点标签')
+  })
+
   it('collapses and expands the panel on mobile', async () => {
     const wrapper = mountBar()
     const toggle = () => wrapper.find('[data-testid="filter-toggle"]')

@@ -3,11 +3,14 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { errorMessage } from '../api/client'
 import { createMistake, uploadImage } from '../api/mistakes'
+import type { Difficulty } from '../api/types'
+import { DIFFICULTY_LABELS } from '../format'
 import SubjectSelect from '../components/SubjectSelect.vue'
 
 const router = useRouter()
 
 const subjectId = ref<number | ''>('')
+const difficulty = ref<Difficulty>('medium')
 const content = ref('')
 const answer = ref('')
 const errorReason = ref('')
@@ -55,6 +58,7 @@ async function onSave() {
       error_reason: blankToNull(errorReason.value),
       tags: parseTags(tagsText.value),
       image_id: imageId.value,
+      difficulty: difficulty.value,
     })
     router.push({ name: 'detail', params: { id: saved.id } })
   } catch (e) {
@@ -132,6 +136,13 @@ async function onPhotoChosen(event: Event) {
 
       <label class="field">学科 <i class="req" title="必填"></i></label>
       <SubjectSelect v-model="subjectId" />
+
+      <label class="field" for="difficulty">难度</label>
+      <select id="difficulty" v-model="difficulty" data-testid="difficulty">
+        <option v-for="(label, value) in DIFFICULTY_LABELS" :key="value" :value="value">
+          {{ label }}
+        </option>
+      </select>
 
       <label for="answer" class="field">正确答案</label>
       <textarea id="answer" v-model="answer" rows="2" class="ruled" data-testid="answer" />

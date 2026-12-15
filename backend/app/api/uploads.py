@@ -11,6 +11,10 @@ router = APIRouter(prefix="/api/uploads", tags=["uploads"])
 
 @router.post("", status_code=201, response_model=Envelope[UploadOut])
 def upload_image(service: UploadServiceDep, file: UploadFile | None = None) -> dict:
+    """上传题目图片：校验大小与格式后存盘，并顺带返回 OCR 草稿。
+
+    未选文件返回 400，超限返回 413，格式不支持返回 415；OCR 失败不影响上传成功。
+    """
     if file is None:
         raise BadRequestError("请选择要上传的图片")
     # 多读 1 字节用于判断是否超限，避免把超大文件整个读进内存

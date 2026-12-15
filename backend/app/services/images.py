@@ -27,16 +27,20 @@ def _detect_extension(content: bytes) -> str:
 
 
 class ImageService:
+    """按 image_id 存取题目原图；文件落在 data_dir/images，扩展名由内容判定。"""
+
     def __init__(self, data_dir: Path) -> None:
         self._images_dir = data_dir / "images"
 
     def find(self, image_id: str) -> Path:
+        """返回 image_id 对应的图片路径；编号非法或文件不存在时抛 NotFoundError。"""
         path = self._locate(image_id)
         if path is None:
             raise NotFoundError(_NOT_FOUND_MESSAGE)
         return path
 
     def exists(self, image_id: str) -> bool:
+        """只判断图片是否存在，不抛异常；编号格式非法同样视为不存在。"""
         return self._locate(image_id) is not None
 
     def _locate(self, image_id: str) -> Path | None:

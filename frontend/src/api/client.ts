@@ -1,3 +1,4 @@
+/** 后端统一信封失败时抛出的错误；code 为业务状态码，data 原样保留校验字段。 */
 export class ApiError extends Error {
   constructor(
     public code: number,

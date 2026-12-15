@@ -174,7 +174,7 @@ def _make_mistakes(session, subject_ids, image_ids) -> int:
                 if roll < 0.90
                 else 5
             )
-            created = now - timedelta(days=rng.randint(0, 30), hours=rng.randint(0, 23))
+            created = now - timedelta(days=rng.randint(0, 120), hours=rng.randint(0, 23))
             mastered_at = created + timedelta(days=rng.randint(1, 5)) if level >= 4 else None
             tags = rng.sample(tag_pool, k=rng.randint(1, min(2, len(tag_pool))))
             if rng.random() < 0.3:
@@ -185,6 +185,7 @@ def _make_mistakes(session, subject_ids, image_ids) -> int:
                 error_reason=reason,
                 subject_id=subject_id,
                 image_id=rng.choice(image_ids) if rng.random() < 0.6 else None,
+                difficulty=rng.choices(["easy", "medium", "hard"], weights=[3, 5, 2])[0],
                 mastery_level=level,
                 mastered_at=mastered_at,
                 created_at=created,

@@ -20,7 +20,8 @@ import TabLink from './components/TabLink.vue'
 
   <main class="page">
     <RouterView v-slot="{ Component }">
-      <Transition name="page" mode="out-in">
+      <!-- 显式 duration（与 .page-* 的 0.18s 对齐）：即使离场 transitionend 没触发，也不会卡在空白 -->
+      <Transition name="page" mode="out-in" :duration="180">
         <component :is="Component" />
       </Transition>
     </RouterView>
@@ -40,6 +41,13 @@ import TabLink from './components/TabLink.vue'
         <path d="M10 8h5M10 12h5M10 16h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
       </svg>
       错题本
+    </TabLink>
+    <TabLink to="/stats">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 20h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        <path d="M7 20V12M12 20V6M17 20V15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+      </svg>
+      统计
     </TabLink>
     <TabLink to="/manage">
       <svg viewBox="0 0 24 24" aria-hidden="true">

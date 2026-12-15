@@ -11,6 +11,7 @@ def mount_frontend(app: FastAPI, static_dir: Path) -> None:
     index = root / "index.html"
 
     def serve_frontend(path: str, request: Request) -> FileResponse:
+        """返回静态文件或 index.html 以支持前端 history 路由；/api 与非 GET 请求抛 404。"""
         # /api 下不存在的路径、以及任何非 GET 请求，都返回 JSON 的 404，不能被前端页面吞掉
         if request.method != "GET" or path == "api" or path.startswith("api/"):
             raise HTTPException(status_code=404)

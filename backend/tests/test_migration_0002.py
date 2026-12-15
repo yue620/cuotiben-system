@@ -37,13 +37,15 @@ def test_migration_maps_every_row(tmp_path, clock) -> None:
         engine = make_engine(tmp_path)
         with engine.connect() as conn:
             rows = conn.execute(
-                sa.text("SELECT id, mastery_level, mastered_at FROM mistake ORDER BY id")
+                sa.text(
+                    "SELECT id, mastery_level, mastered_at, difficulty FROM mistake ORDER BY id"
+                )
             ).all()
             tags = conn.execute(
                 sa.text("SELECT mistake_id, tag_id FROM mistake_tag ORDER BY mistake_id, tag_id")
             ).all()
         engine.dispose()
-    assert rows == [(1, 4, None), (2, 4, None), (3, 1, None)]
+    assert rows == [(1, 4, None, "medium"), (2, 4, None, "medium"), (3, 1, None, "medium")]
     # 关联数据原样保留
     assert tags == [(1, 1), (1, 2), (3, 2)]
 
